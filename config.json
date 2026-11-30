@@ -72,5 +72,18 @@
     "php_errors_enabled": true,
     "opcache_installed": true,
     "variations": ["grpc", "mongodb"]
+  },
+  {
+    "name": "php8dot6",
+    "version": "8.6",
+    "base": "php:8.6-apache-bookworm",
+    "xdebug_version": "3.6.0alpha1",
+    "redis_version": "6.4.0RC2",
+    "redis_type": "pie",
+    "imap_version": "",
+    "imap_type": "none",
+    "php_errors_enabled": true,
+    "opcache_installed": true,
+    "variations": ["grpc", "mongodb"]
   }
 ]
