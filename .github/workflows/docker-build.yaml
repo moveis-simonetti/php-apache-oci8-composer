@@ -36,6 +36,9 @@ on:
       opcache_installed:
         type: boolean
         required: true
+      nr_enabled:
+        type: boolean
+        required: true
       variations:
         type: string
         required: true
