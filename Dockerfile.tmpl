@@ -18,15 +18,6 @@ ENV \
     XDEBUG_CONNECT_BACK=true \
     XDEBUG_ENABLED=false \
     XDEBUG_IDEKEY="docker" \
-    XDEBUG_VERSION="{{ if not (eq (env "DOCKER_BUILD_XDEBUG_VERSION") "") -}}
-        -{{ env "DOCKER_BUILD_XDEBUG_VERSION" }}
-    {{- end }}" \
-    REDIS_VERSION="{{ if not (eq (env "DOCKER_BUILD_REDIS_VERSION") "") -}}
-        -{{ env "DOCKER_BUILD_REDIS_VERSION" }}
-    {{- end }}" \
-    IMAP_VERSION="{{ if not (eq (env "DOCKER_BUILD_IMAP_VERSION") "") -}}
-        -{{ env "DOCKER_BUILD_IMAP_VERSION" }}
-    {{- end }}" \
     XDEBUG_REMOTE_PORT=9000 \
     PHP_EXTENSION_WDDX=1 \
     PHP_OPENSSL=1 \
@@ -39,13 +30,20 @@ RUN sed -i -e 's|deb.debian.org|archive.debian.org|g' \
 {{ end }}
 
 RUN apt-get update && apt-get install -y --no-install-recommends wget vim supervisor libfreetype6-dev libjpeg-dev libjpeg62-turbo-dev \
-    libmcrypt-dev libpng-dev libssl-dev libaio1 git libcurl4-openssl-dev libxslt-dev \
-    libldap2-dev libicu-dev libc-client-dev libkrb5-dev libsqlite3-dev libedit-dev \
-    sudo zlib1g zlib1g-dev libzip4 libzip-dev zip unzip librabbitmq-dev{{ if gt $version 7.4 }} musl-dev{{end}} && \
+{{- if not (eq (env "DOCKER_BUILD_IMAP_TYPE") "none") }}
+    libc-client-dev libzip4 \
+{{ end }}
+    libmcrypt-dev libpng-dev libssl-dev {{ if lt $version 8.6 }}libaio1{{ else }}libaio1t64{{ end }} git libcurl4-openssl-dev libxslt-dev \
+    libldap2-dev libicu-dev libkrb5-dev libsqlite3-dev libedit-dev \
+    sudo zlib1g zlib1g-dev libzip-dev zip unzip librabbitmq-dev{{ if gt $version 7.4 }} musl-dev{{end}} && \
     rm -rf /var/lib/apt/lists/*
 
 RUN a2enmod rewrite unique_id headers
 
+{{ if lt $version 8.6 }}
+ENV IMAP_VERSION="{{ if not (eq (env "DOCKER_BUILD_IMAP_VERSION") "") -}}
+        -{{ env "DOCKER_BUILD_IMAP_VERSION" }}
+    {{- end }}"
 RUN docker-php-ext-configure gd --with-jpeg \
     && docker-php-ext-configure ldap --with-libdir=lib/x86_64-linux-gnu/ \
 {{- if eq (env "DOCKER_BUILD_IMAP_TYPE") "php-ext" }}
@@ -58,21 +56,51 @@ RUN echo "---> Adding IMAP" && \
     pecl install imap${IMAP_VERSION} && \
     docker-php-ext-enable imap
 {{ end }}
+{{ end }}
 
+{{ if ge $version 8.6 }}
+COPY --from=ghcr.io/php/pie:bin /pie /usr/bin/pie
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libtool \
+    && rm -rf /var/lib/apt/lists/*
+{{end}}
+
+ENV REDIS_VERSION="{{ if not (eq (env "DOCKER_BUILD_REDIS_VERSION") "") -}}
+        -{{ env "DOCKER_BUILD_REDIS_VERSION" }}
+    {{- end }}"
 RUN echo "---> Adding Redis" && \
+{{- if ge $version 8.6 }}
+    pie install phpredis/phpredis:{{ env "DOCKER_BUILD_REDIS_VERSION" }}
+{{ else }}
     pecl install redis${REDIS_VERSION} && \
     docker-php-ext-enable redis
+{{end}}
 
+ENV XDEBUG_VERSION="{{ if not (eq (env "DOCKER_BUILD_XDEBUG_VERSION") "") -}}
+        -{{ env "DOCKER_BUILD_XDEBUG_VERSION" }}
+    {{- end }}"
 RUN echo "---> Adding xDebug" && \
+{{- if ge $version 8.6 }}
+    pie install xdebug/xdebug:{{ env "DOCKER_BUILD_XDEBUG_VERSION" }}
+{{ else }}
     pecl install "xdebug${XDEBUG_VERSION}"
+{{end}}
 
 RUN echo "---> Adding Zip" && \
+{{- if ge $version 8.6 }}
+    docker-php-ext-install zip
+{{ else }}
     pecl install zip && \
     docker-php-ext-enable zip
+{{end}}
 
 RUN echo "---> Adding AMQp" && \
+{{- if ge $version 8.6 }}
+    pie install php-amqp/php-amqp
+{{ else }}
     pecl install amqp && \
     docker-php-ext-enable amqp
+{{end}}
 
 RUN echo "---> Configure Opcache" && \
     {{- if not (eq (env "DOCKER_BUILD_OPCACHE_INSTALLED") "true") }}
@@ -85,6 +113,7 @@ RUN echo "---> Adding Tini" && \
     wget -O /tini https://github.com/krallin/tini/releases/download/v0.18.0/tini-static && \
     chmod +x /tini
 
+{{- if eq (env "DOCKER_BUILD_NEWRELIC_ENABLED") "true" }}
 RUN echo "---> Adding NewRelic" && \
     apt-get update && apt-get install -y -q --no-install-recommends --no-install-suggests gnupg2 \
     && echo 'deb http://apt.newrelic.com/debian/ newrelic non-free' | sudo tee /etc/apt/sources.list.d/newrelic.list \
@@ -102,6 +131,7 @@ RUN echo "---> Adding NewRelic" && \
     && echo "newrelic.distributed_tracing_enabled = false" | sudo tee -a /usr/local/etc/php/conf.d/newrelic.ini \
     && echo "newrelic.application_logging.enabled = false" | sudo tee -a /usr/local/etc/php/conf.d/newrelic.ini \
     && echo "newrelic.enabled = false" | sudo tee -a /usr/local/etc/php/conf.d/newrelic.ini
+{{ end }}
 
 RUN echo "---> Config sudoers" && \
     echo "www-data  ALL = ( ALL ) NOPASSWD: ALL" >> /etc/sudoers

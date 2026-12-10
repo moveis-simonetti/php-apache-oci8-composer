@@ -10,6 +10,7 @@
     "nr_version": "11.10.0.24",
     "php_errors_enabled": false,
     "opcache_installed": false,
+    "nr_enabled": true,
     "variations": ["pgsql"]
   },
   {
@@ -22,6 +23,7 @@
     "imap_type": "php-ext",
     "php_errors_enabled": true,
     "opcache_installed": false,
+    "nr_enabled": true,
     "variations": []
   },
   {
@@ -34,6 +36,7 @@
     "imap_type": "php-ext",
     "php_errors_enabled": true,
     "opcache_installed": false,
+    "nr_enabled": true,
     "variations": ["grpc", "mongodb", "mongodb-1.21.0", "pgsql", "ghostscript"]
   },
   {
@@ -47,6 +50,7 @@
     "imap_type": "php-ext",
     "php_errors_enabled": true,
     "opcache_installed": false,
+    "nr_enabled": true,
     "variations": ["grpc"]
   },
   {
@@ -59,6 +63,7 @@
     "imap_type": "pecl",
     "php_errors_enabled": true,
     "opcache_installed": false,
+    "nr_enabled": true,
     "variations": ["grpc", "mongodb"]
   },
   {
@@ -71,6 +76,21 @@
     "imap_type": "pecl",
     "php_errors_enabled": true,
     "opcache_installed": true,
+    "nr_enabled": true,
+    "variations": ["grpc", "mongodb"]
+  },
+  {
+    "name": "php8dot6-nonewrelic",
+    "version": "8.6",
+    "base": "php:8.6-apache",
+    "xdebug_version": "3.6.0alpha1",
+    "redis_version": "6.4.0RC3",
+    "redis_type": "pie",
+    "imap_version": "",
+    "imap_type": "none",
+    "php_errors_enabled": true,
+    "opcache_installed": true,
+    "nr_enabled": false,
     "variations": ["grpc", "mongodb"]
   }
 ]
